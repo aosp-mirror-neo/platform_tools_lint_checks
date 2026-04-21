@@ -48,6 +48,12 @@ pub struct RunArgs {
         help = "Only append new issues with the given ID. Can be specified multiple times."
     )]
     pub issue_id: Vec<String>,
+    #[arg(
+        long,
+        default_value = "tools/lint_checks/utils/lint_baseline_generator/config.toml",
+        help = "Path to the TOML configuration file."
+    )]
+    pub config_file: String,
 }
 
 #[derive(clap::Args, Debug)]

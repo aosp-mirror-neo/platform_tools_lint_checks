@@ -5,10 +5,16 @@ use crate::files::{
 };
 use crate::model::{BaselineIssues, Issues};
 use anyhow::Context;
+use serde::Deserialize;
 use std::collections::HashMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 use zip::ZipArchive;
+
+#[derive(Deserialize, Default)]
+struct Config {
+    exclude_target_path_prefixes: Vec<String>,
+}
 
 pub fn run(args: RunArgs) -> Result<(), Box<dyn std::error::Error>> {
     if !args.dry_run && check_for_bpmodify().is_err() {
@@ -20,6 +26,14 @@ pub fn run(args: RunArgs) -> Result<(), Box<dyn std::error::Error>> {
     let build_top_str = match args.build_top {
         Some(path) => path,
         None => std::env::var("ANDROID_BUILD_TOP")?,
+    };
+
+    let config_path = PathBuf::from(&build_top_str).join(&args.config_file);
+    let config: Config = if config_path.exists() {
+        let content = fs::read_to_string(&config_path)?;
+        toml::from_str(&content)?
+    } else {
+        Config::default()
     };
     let zip_path = PathBuf::from(&args.lint_report_zip);
     let full_zip_path = PathBuf::from(&build_top_str).join(zip_path);
@@ -80,6 +94,11 @@ pub fn run(args: RunArgs) -> Result<(), Box<dyn std::error::Error>> {
 
     let mut count = 0;
     for (target_path, all_targets_in_path) in targets.iter() {
+        if config.exclude_target_path_prefixes.iter().any(|prefix| target_path.starts_with(prefix))
+        {
+            continue;
+        }
+
         if let Some(prefix) = &args.target_path_prefix {
             if !target_path.starts_with(prefix) {
                 continue;

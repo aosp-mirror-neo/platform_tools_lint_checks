@@ -27,6 +27,17 @@ The generator has two main functions:
     `lint-report-summary.json` file (which can be generated with
     `lint_report_analyzer`).
 
+## Configuration
+
+The tool can be configured using a TOML file. By default, it looks for `config.toml` in the tool's directory.
+
+Example `config.toml`:
+```toml
+exclude_target_path_prefixes = [
+    "tools/lint_checks/global/integration_tests"
+]
+```
+
 ## Usage
 
 > **Note:** Due to an issue with an older version of the `serde-xml-rs` crate,
@@ -71,6 +82,8 @@ lint_baseline_generator` Or explicitly: `bash lint_baseline_generator run`
 *   `--target-path-prefix <prefix>`: Prefix to filter targets by path.
 *   `--issue-id <id>`: Only append new issues with the given ID. Can be
     specified multiple times.
+*   `--config-file <path>`: Path to the TOML configuration file. Defaults to
+    `tools/lint_checks/utils/lint_baseline_generator/config.toml`.
 
 ### `clear-existing-baselines` - Clear Old Baselines
 
