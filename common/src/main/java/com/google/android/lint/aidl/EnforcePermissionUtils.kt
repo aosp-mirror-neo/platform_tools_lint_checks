@@ -65,10 +65,10 @@ fun isStub(context: JavaContext, psiClass: PsiClass?): Boolean {
     if (!context.evaluator.isStatic(psiClass)) return false
     if (!context.evaluator.isAbstract(psiClass)) return false
 
-    if (!hasSingleAncestor(psiClass.extendsList, BINDER_CLASS)) return false
+    if (!hasSingleAncestor(psiClass.extendsList, CLASS_BINDER)) return false
 
     val parent = psiClass.parent as? PsiClass ?: return false
-    if (!hasSingleAncestor(parent.extendsList, IINTERFACE_INTERFACE)) return false
+    if (!hasSingleAncestor(parent.extendsList, INTERFACE_IINTERFACE)) return false
 
     val parentName = parent.qualifiedName ?: return false
     if (!hasSingleAncestor(psiClass.implementsList, parentName)) return false
@@ -118,6 +118,12 @@ fun isSystemServicePath(context: JavaContext): Boolean {
     )
 
     val filePath = context.file.path
+
+    // Exclude Bluetooth as they use their own `RequiresPermissionDetector` (b/409768276)
+    // Also, as a mainline module, Bluetooth cannot use `@EnforcePermission` (b/433858374#comment7)
+    if (filePath.contains("packages/modules/Bluetooth")) {
+        return false
+    }
 
     // We perform `filePath.contains` instead of `filePath.startsWith` since getting the
     // relative path of a source file is non-trivial. That is because `context.file.path`
