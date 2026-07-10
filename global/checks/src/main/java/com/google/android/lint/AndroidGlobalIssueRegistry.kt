@@ -24,6 +24,7 @@ import com.google.android.lint.aidl.PermissionAnnotationDetector
 import com.google.android.lint.aidl.SimpleManualPermissionEnforcementDetector
 import com.google.android.lint.aidl.SimpleRequiresNoPermissionDetector
 import com.google.android.lint.flags.CheckFlagsRuleDetector
+import com.google.android.lint.parcel.SaferParcelChecker
 import com.google.auto.service.AutoService
 
 @AutoService(IssueRegistry::class)
@@ -39,6 +40,7 @@ class AndroidGlobalIssueRegistry : IssueRegistry() {
             SimpleManualPermissionEnforcementDetector.ISSUE_SIMPLE_MANUAL_PERMISSION_ENFORCEMENT,
             // SimpleRequiresNoPermissionDetector.ISSUE_SIMPLE_REQUIRES_NO_PERMISSION,
             // CheckFlagsRuleDetector.ISSUE_MISSING_CHECK_FLAGS_RULE,
+            SaferParcelChecker.ISSUE_UNSAFE_API_USAGE,
     )
 
     override val api: Int
