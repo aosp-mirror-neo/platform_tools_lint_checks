@@ -308,6 +308,36 @@ class SaferParcelCheckerTest : LintDetectorTest() {
             )
     }
 
+    fun testParcelMigrationSuppressedForGenericBaseTypeParcelable() {
+        lint()
+            .files(
+                java(
+                    """
+                        package test.pkg;
+                        import android.os.Parcel;
+                        import android.os.Parcelable;
+
+                        public class TestClass {
+                            private TestClass(Parcel p) {
+                                Parcelable ans = p.readParcelable(null);
+                            }
+                        }
+                        """
+                ).indented(),
+                *includes
+            )
+            .run()
+            .expect(
+                """
+                        src/test/pkg/TestClass.java:7: Warning: Unsafe Parcel.readParcelable() API usage [UnsafeParcelApi]
+                                Parcelable ans = p.readParcelable(null);
+                                                 ~~~~~~~~~~~~~~~~~~~~~~
+                        0 errors, 1 warning
+                        """.addLineContinuation()
+            )
+            .expectFixDiffs("")
+    }
+
     fun testParcelDetectUnsafeReadParcelableList() {
         lint()
             .files(
@@ -961,11 +991,170 @@ class SaferParcelCheckerTest : LintDetectorTest() {
             .expect(
                 """
                 src/test/pkg/TestClass.java:8: Warning: Unsafe use of android.os.Parcelable.class in Intent.getParcelableArrayListExtra(). Use a concrete subclass instead to ensure type safety. [UnsafeParcelApi]
-                            ArrayList<Parcelable> ans = i.getParcelableArrayListExtra("key", Parcelable.class);
-                                                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+                        ArrayList<Parcelable> ans = i.getParcelableArrayListExtra("key", Parcelable.class);
+                                                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+                0 errors, 1 warning
+                """.trimIndent()
+            )
+    }
+
+    fun testReadParcelableListUnsafeMigrationSuppressed() {
+        lint()
+            .files(
+                java(
+                    """
+                    package test.pkg;
+                    import android.os.Parcel;
+                    import android.os.Parcelable;
+                    import java.util.List;
+
+                    public class TestClass {
+                        private void test(Parcel p, List<Parcelable> list, ClassLoader cl) {
+                            p.readParcelableList(list, cl);
+                        }
+                    }
+                    """
+                ).indented(),
+                *includes
+            )
+            .run()
+            .expect(
+                """
+                src/test/pkg/TestClass.java:8: Warning: Unsafe Parcel.readParcelableList() API usage [UnsafeParcelApi]
+                        p.readParcelableList(list, cl);
+                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
                 0 errors, 1 warning
                 """
             )
+            .expectFixDiffs("")
+    }
+
+    fun testReadParcelableListWithAnnotationsUnsafeMigrationSuppressed() {
+        lint()
+            .files(
+                java(
+                    """
+                    package test.pkg;
+                    import android.os.Parcel;
+                    import android.os.Parcelable;
+                    import java.util.List;
+                    import java.lang.annotation.Target;
+                    import java.lang.annotation.ElementType;
+
+                    public class TestClass {
+                        private void test(Parcel p, List<@MyAnnotation Parcelable> list, ClassLoader cl) {
+                            p.readParcelableList(list, cl);
+                        }
+                    }
+
+                    @Target(ElementType.TYPE_USE)
+                    @interface MyAnnotation {}
+                    """
+                ).indented(),
+                *includes
+            )
+            .run()
+            .expect(
+                """
+                src/test/pkg/TestClass.java:10: Warning: Unsafe Parcel.readParcelableList() API usage [UnsafeParcelApi]
+                        p.readParcelableList(list, cl);
+                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+                0 errors, 1 warning
+                """
+            )
+            .expectFixDiffs("")
+    }
+
+    fun testReadArrayListUnsafeMigrationSuppressed() {
+        lint()
+            .files(
+                java(
+                    """
+                    package test.pkg;
+                    import android.os.Parcel;
+                    import android.os.Parcelable;
+                    import java.util.ArrayList;
+
+                    public class TestClass {
+                        private void test(Parcel p) {
+                            ArrayList<Parcelable> ans = p.readArrayList(null);
+                        }
+                    }
+                    """
+                ).indented(),
+                *includes
+            )
+            .run()
+            .expect(
+                """
+                src/test/pkg/TestClass.java:8: Warning: Unsafe Parcel.readArrayList() API usage [UnsafeParcelApi]
+                        ArrayList<Parcelable> ans = p.readArrayList(null);
+                                                    ~~~~~~~~~~~~~~~~~~~~~
+                0 errors, 1 warning
+                """.trimIndent()
+            )
+            .expectFixDiffs("")
+    }
+
+    fun testBundleGetParcelableArrayUnsafeMigrationSuppressed() {
+        lint()
+            .files(
+                java(
+                    """
+                    package test.pkg;
+                    import android.os.Bundle;
+                    import android.os.Parcelable;
+
+                    public class TestClass {
+                        private void test(Bundle b) {
+                            Parcelable[] ans = b.getParcelableArray("key");
+                        }
+                    }
+                    """
+                ).indented(),
+                *includes
+            )
+            .run()
+            .expect(
+                """
+                src/test/pkg/TestClass.java:7: Warning: Unsafe Bundle.getParcelableArray() API usage [UnsafeParcelApi]
+                        Parcelable[] ans = b.getParcelableArray("key");
+                                           ~~~~~~~~~~~~~~~~~~~~~~~~~~~
+                0 errors, 1 warning
+                """.trimIndent()
+            )
+            .expectFixDiffs("")
+    }
+
+    fun testBundleGetSparseParcelableArrayUnsafeMigrationSuppressed() {
+        lint()
+            .files(
+                java(
+                    """
+                    package test.pkg;
+                    import android.os.Bundle;
+                    import android.os.Parcelable;
+                    import android.util.SparseArray;
+
+                    public class TestClass {
+                        private void test(Bundle b) {
+                            SparseArray<Parcelable> ans = b.getSparseParcelableArray("key");
+                        }
+                    }
+                    """
+                ).indented(),
+                *includes
+            )
+            .run()
+            .expect(
+                """
+                src/test/pkg/TestClass.java:8: Warning: Unsafe Bundle.getSparseParcelableArray() API usage [UnsafeParcelApi]
+                        SparseArray<Parcelable> ans = b.getSparseParcelableArray("key");
+                                                      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+                0 errors, 1 warning
+                """.trimIndent()
+            )
+            .expectFixDiffs("")
     }
 
 

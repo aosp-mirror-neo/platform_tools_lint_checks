@@ -226,26 +226,36 @@ class SaferParcelChecker : Detector(), SourceCodeScanner {
             "java.lang.Object"
         )
 
+        private val PARCELABLE_REJECTS = setOf(
+            "android.os.Parcelable",
+            "java.lang.Object"
+        )
+
+        private val SERIALIZABLE_REJECTS = setOf(
+            "java.io.Serializable",
+            "java.lang.Object"
+        )
+
         private val MIGRATORS = listOf(
-            ReturnMigrator(PARCEL_METHOD_READ_PARCELABLE),
-            ContainerArgumentMigrator(PARCEL_METHOD_READ_LIST, 0, "java.util.List"),
-            ContainerReturnMigrator(PARCEL_METHOD_READ_ARRAY_LIST, "java.util.Collection"),
-            ContainerReturnMigrator(PARCEL_METHOD_READ_SPARSE_ARRAY, "android.util.SparseArray"),
-            ContainerArgumentMigrator(PARCEL_METHOD_READ_PARCELABLE_LIST, 0, "java.util.List"),
-            ReturnMigratorWithClassLoader(PARCEL_METHOD_READ_SERIALIZABLE),
-            ArrayReturnMigrator(PARCEL_METHOD_READ_ARRAY),
-            ArrayReturnMigrator(PARCEL_METHOD_READ_PARCELABLE_ARRAY),
+            ReturnMigrator(PARCEL_METHOD_READ_PARCELABLE, PARCELABLE_REJECTS),
+            ContainerArgumentMigrator(PARCEL_METHOD_READ_LIST, 0, "java.util.List", UNSAFE_CLASSES),
+            ContainerReturnMigrator(PARCEL_METHOD_READ_ARRAY_LIST, "java.util.Collection", UNSAFE_CLASSES),
+            ContainerReturnMigrator(PARCEL_METHOD_READ_SPARSE_ARRAY, "android.util.SparseArray", UNSAFE_CLASSES),
+            ContainerArgumentMigrator(PARCEL_METHOD_READ_PARCELABLE_LIST, 0, "java.util.List", PARCELABLE_REJECTS),
+            ReturnMigratorWithClassLoader(PARCEL_METHOD_READ_SERIALIZABLE, SERIALIZABLE_REJECTS),
+            ArrayReturnMigrator(PARCEL_METHOD_READ_ARRAY, UNSAFE_CLASSES),
+            ArrayReturnMigrator(PARCEL_METHOD_READ_PARCELABLE_ARRAY, PARCELABLE_REJECTS),
 
-            ReturnMigrator(BUNDLE_METHOD_GET_PARCELABLE),
-            ContainerReturnMigrator(BUNDLE_METHOD_GET_PARCELABLE_ARRAY_LIST, "java.util.Collection"),
-            ArrayReturnMigrator(BUNDLE_METHOD_GET_PARCELABLE_ARRAY),
-            ContainerReturnMigrator(BUNDLE_METHOD_GET_SPARSE_PARCELABLE_ARRAY, "android.util.SparseArray"),
-            ReturnMigrator(BUNDLE_METHOD_GET_SERIALIZABLE),
+            ReturnMigrator(BUNDLE_METHOD_GET_PARCELABLE, PARCELABLE_REJECTS),
+            ContainerReturnMigrator(BUNDLE_METHOD_GET_PARCELABLE_ARRAY_LIST, "java.util.Collection", PARCELABLE_REJECTS),
+            ArrayReturnMigrator(BUNDLE_METHOD_GET_PARCELABLE_ARRAY, PARCELABLE_REJECTS),
+            ContainerReturnMigrator(BUNDLE_METHOD_GET_SPARSE_PARCELABLE_ARRAY, "android.util.SparseArray", UNSAFE_CLASSES),
+            ReturnMigrator(BUNDLE_METHOD_GET_SERIALIZABLE, SERIALIZABLE_REJECTS),
 
-            ReturnMigrator(INTENT_METHOD_GET_PARCELABLE_EXTRA),
-            ContainerReturnMigrator(INTENT_METHOD_GET_PARCELABLE_ARRAY_LIST_EXTRA, "java.util.Collection"),
-            ArrayReturnMigrator(INTENT_METHOD_GET_PARCELABLE_ARRAY_EXTRA),
-            ReturnMigrator(INTENT_METHOD_GET_SERIALIZABLE_EXTRA),
+            ReturnMigrator(INTENT_METHOD_GET_PARCELABLE_EXTRA, PARCELABLE_REJECTS),
+            ContainerReturnMigrator(INTENT_METHOD_GET_PARCELABLE_ARRAY_LIST_EXTRA, "java.util.Collection", PARCELABLE_REJECTS),
+            ArrayReturnMigrator(INTENT_METHOD_GET_PARCELABLE_ARRAY_EXTRA, PARCELABLE_REJECTS),
+            ReturnMigrator(INTENT_METHOD_GET_SERIALIZABLE_EXTRA, SERIALIZABLE_REJECTS),
         )
     }
 }
