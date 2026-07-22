@@ -187,11 +187,21 @@ class SaferParcelChecker : Detector(), SourceCodeScanner {
             Method(listOf("T"), "android.os.Bundle", "getParcelable", listOf("java.lang.String", "java.lang.Class<T>"))
         private val BUNDLE_METHOD_GET_SERIALIZABLE_SAFER =
             Method(listOf("T"), "android.os.Bundle", "getSerializable", listOf("java.lang.String", "java.lang.Class<T>"))
+        private val BUNDLE_METHOD_GET_PARCELABLE_ARRAY_SAFER =
+            Method(listOf("T"), "android.os.Bundle", "getParcelableArray", listOf("java.lang.String", "java.lang.Class<T>"))
+        private val BUNDLE_METHOD_GET_PARCELABLE_ARRAY_LIST_SAFER =
+            Method(listOf("T"), "android.os.Bundle", "getParcelableArrayList", listOf("java.lang.String", "java.lang.Class<? extends T>"))
+        private val BUNDLE_METHOD_GET_SPARSE_PARCELABLE_ARRAY_SAFER =
+            Method(listOf("T"), "android.os.Bundle", "getSparseParcelableArray", listOf("java.lang.String", "java.lang.Class<? extends T>"))
 
         private val INTENT_METHOD_GET_PARCELABLE_EXTRA_SAFER =
             Method(listOf("T"), "android.content.Intent", "getParcelableExtra", listOf("java.lang.String", "java.lang.Class<T>"))
         private val INTENT_METHOD_GET_SERIALIZABLE_EXTRA_SAFER =
             Method(listOf("T"), "android.content.Intent", "getSerializableExtra", listOf("java.lang.String", "java.lang.Class<T>"))
+        private val INTENT_METHOD_GET_PARCELABLE_ARRAY_EXTRA_SAFER =
+            Method(listOf("T"), "android.content.Intent", "getParcelableArrayExtra", listOf("java.lang.String", "java.lang.Class<T>"))
+        private val INTENT_METHOD_GET_PARCELABLE_ARRAY_LIST_EXTRA_SAFER =
+            Method(listOf("T"), "android.content.Intent", "getParcelableArrayListExtra", listOf("java.lang.String", "java.lang.Class<? extends T>"))
 
         private val SAFER_METHODS = listOf(
             PARCEL_METHOD_READ_PARCELABLE_SAFER,
@@ -201,8 +211,13 @@ class SaferParcelChecker : Detector(), SourceCodeScanner {
             PARCEL_METHOD_READ_SPARSE_ARRAY_SAFER,
             BUNDLE_METHOD_GET_PARCELABLE_SAFER,
             BUNDLE_METHOD_GET_SERIALIZABLE_SAFER,
+            BUNDLE_METHOD_GET_PARCELABLE_ARRAY_SAFER,
+            BUNDLE_METHOD_GET_PARCELABLE_ARRAY_LIST_SAFER,
+            BUNDLE_METHOD_GET_SPARSE_PARCELABLE_ARRAY_SAFER,
             INTENT_METHOD_GET_PARCELABLE_EXTRA_SAFER,
-            INTENT_METHOD_GET_SERIALIZABLE_EXTRA_SAFER
+            INTENT_METHOD_GET_SERIALIZABLE_EXTRA_SAFER,
+            INTENT_METHOD_GET_PARCELABLE_ARRAY_EXTRA_SAFER,
+            INTENT_METHOD_GET_PARCELABLE_ARRAY_LIST_EXTRA_SAFER
         )
 
         private val UNSAFE_CLASSES = setOf(
