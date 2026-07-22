@@ -250,6 +250,64 @@ class SaferParcelCheckerTest : LintDetectorTest() {
             .expect("No warnings.")
     }
 
+    fun testParcelDetectUnsafeReadParcelableWithParcelableClass() {
+        lint()
+            .files(
+                java(
+                    """
+                        package test.pkg;
+                        import android.os.Parcel;
+                        import android.os.Parcelable;
+
+                        public class TestClass {
+                            private TestClass(Parcel p) {
+                                Parcelable ans = p.readParcelable(null, Parcelable.class);
+                            }
+                        }
+                        """
+                ).indented(),
+                *includes
+            )
+            .run()
+            .expect(
+                """
+                        src/test/pkg/TestClass.java:7: Warning: Unsafe use of android.os.Parcelable.class in Parcel.readParcelable(). Use a concrete subclass instead to ensure type safety. [UnsafeParcelApi]
+                                Parcelable ans = p.readParcelable(null, Parcelable.class);
+                                                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+                        0 errors, 1 warning
+                        """.addLineContinuation()
+            )
+    }
+
+    fun testParcelDetectUnsafeReadSerializableWithSerializableClass() {
+        lint()
+            .files(
+                java(
+                    """
+                        package test.pkg;
+                        import android.os.Parcel;
+                        import java.io.Serializable;
+
+                        public class TestClass {
+                            private TestClass(Parcel p) {
+                                Serializable ans = p.readSerializable(null, Serializable.class);
+                            }
+                        }
+                        """
+                ).indented(),
+                *includes
+            )
+            .run()
+            .expect(
+                """
+                        src/test/pkg/TestClass.java:7: Warning: Unsafe use of java.io.Serializable.class in Parcel.readSerializable(). Use a concrete subclass instead to ensure type safety. [UnsafeParcelApi]
+                                Serializable ans = p.readSerializable(null, Serializable.class);
+                                                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+                        0 errors, 1 warning
+                        """.addLineContinuation()
+            )
+    }
+
     fun testParcelDetectUnsafeReadParcelableList() {
         lint()
             .files(
