@@ -31,6 +31,8 @@ import com.google.auto.service.AutoService
 @Suppress("UnstableApiUsage")
 class AndroidGlobalIssueRegistry : IssueRegistry() {
     override val issues = listOf(
+            ObjectRecyclerDetector.ISSUE_RECYCLE,
+            ObjectRecyclerDetector.ISSUE_UNSAFE_RECYCLE,
             EnforcePermissionDetector.ISSUE_MISSING_ENFORCE_PERMISSION,
             EnforcePermissionDetector.ISSUE_MISMATCHING_ENFORCE_PERMISSION,
             EnforcePermissionDetector.ISSUE_ENFORCE_PERMISSION_HELPER,
