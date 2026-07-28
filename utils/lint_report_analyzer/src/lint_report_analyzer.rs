@@ -19,6 +19,8 @@ struct Args {
         help = "Path to the lint-report-xml.zip file to analyze."
     )]
     lint_report_zip: String,
+    #[arg(long, help = "Include issues with severity Warning in addition to Error.")]
+    include_warnings: bool,
 }
 
 #[derive(Debug, Deserialize)]
@@ -66,7 +68,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let args = Args::parse();
     let zip_path = Path::new(&args.lint_report_zip);
     let Ok(file) = fs::File::open(zip_path) else {
-        println!("Failed to open zip file: {}. Have you run `ANDROID_LINT_SUPPRESS_EXIT_CODE=true m lint-check`?", zip_path.display());
+        println!(
+            "Failed to open zip file: {}. Have you run `ANDROID_LINT_SUPPRESS_EXIT_CODE=true m lint-check`?",
+            zip_path.display()
+        );
         return Ok(());
     };
 
@@ -126,7 +131,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         let mut summaries: HashMap<String, IssueSummary> = HashMap::new();
 
         for issue in issues.issues {
-            if issue.severity == "Error" {
+            if issue.severity == "Error" || (args.include_warnings && issue.severity == "Warning") {
                 target.issue_count += 1;
                 let summary = summaries.entry(issue.id.clone()).or_insert(IssueSummary {
                     id: issue.id.clone(),
