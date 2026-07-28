@@ -1,10 +1,9 @@
 use crate::cli::RunArgs;
 use crate::files::{
     bp::{check_for_bpmodify, find_baseline_filename_in_bp, find_module_name_in_bp},
-    xml::{check_for_xsltproc, XSLT_STYLESHEET},
+    xml::{XSLT_STYLESHEET, check_for_xsltproc},
 };
 use crate::model::{BaselineIssues, Issues};
-use anyhow::Context;
 use serde::Deserialize;
 use std::collections::HashMap;
 use std::fs;
@@ -39,7 +38,10 @@ pub fn run(args: RunArgs) -> Result<(), Box<dyn std::error::Error>> {
     let full_zip_path = PathBuf::from(&build_top_str).join(zip_path);
     let zip_path = &full_zip_path;
     let Ok(file) = fs::File::open(zip_path) else {
-        println!("Failed to open zip file: {}. Have you run `ANDROID_LINT_SUPPRESS_EXIT_CODE=true m lint-check`?", zip_path.display());
+        println!(
+            "Failed to open zip file: {}. Have you run `ANDROID_LINT_SUPPRESS_EXIT_CODE=true m lint-check`?",
+            zip_path.display()
+        );
         return Ok(());
     };
 
@@ -71,7 +73,12 @@ pub fn run(args: RunArgs) -> Result<(), Box<dyn std::error::Error>> {
         };
 
         let content = fs::read_to_string(path)?;
-        if !content.contains("severity=\"Error\"") {
+        let has_matching_severity = if args.include_warnings {
+            content.contains("severity=\"Error\"") || content.contains("severity=\"Warning\"")
+        } else {
+            content.contains("severity=\"Error\"")
+        };
+        if !has_matching_severity {
             continue;
         }
 
@@ -117,24 +124,39 @@ pub fn run(args: RunArgs) -> Result<(), Box<dyn std::error::Error>> {
         let dest_dir = build_top.join(target_path);
 
         let bp_path = dest_dir.join("Android.bp");
-        let bp_content = fs::read_to_string(&bp_path).unwrap();
+        let bp_content = match fs::read_to_string(&bp_path) {
+            Ok(c) => c,
+            Err(_) => continue,
+        };
 
         let is_single = filtered_targets_in_path.len() == 1;
         for (target_name, source_path) in filtered_targets_in_path {
             println!("Processing {}: {}", target_name, source_path.display());
             let mut existing_baseline: Option<(String, BaselineIssues)> = None;
 
-            let module_name = find_module_name_in_bp(&bp_content, target_name).unwrap();
+            let module_name = match find_module_name_in_bp(&bp_content, target_name) {
+                Ok(m) => m,
+                Err(_) => {
+                    println!(
+                        "Skipping target {}: module definition not found in {}",
+                        target_name,
+                        bp_path.display()
+                    );
+                    continue;
+                }
+            };
             if let Some(filename) = find_baseline_filename_in_bp(&bp_content, &module_name) {
                 let baseline_path = dest_dir.join(&filename);
-                let baseline_file = fs::read_to_string(&baseline_path).unwrap();
-                let issues = serde_xml_rs::from_str::<BaselineIssues>(&baseline_file)
-                    .context(format!(
-                        "Failed to parse existing baseline file {}",
-                        baseline_path.display()
-                    ))
-                    .unwrap();
-                existing_baseline = Some((filename.clone(), issues));
+                if let Ok(baseline_file) = fs::read_to_string(&baseline_path) {
+                    match serde_xml_rs::from_str::<BaselineIssues>(&baseline_file) {
+                        Ok(issues) => existing_baseline = Some((filename.clone(), issues)),
+                        Err(e) => println!(
+                            "Warning: Failed to parse existing baseline file {}: {}",
+                            baseline_path.display(),
+                            e
+                        ),
+                    }
+                }
             }
 
             let dest_file_name = if let Some((ref filename, _)) = existing_baseline {
@@ -147,12 +169,19 @@ pub fn run(args: RunArgs) -> Result<(), Box<dyn std::error::Error>> {
             let dest_file_path = dest_dir.join(&dest_file_name);
 
             let content = fs::read_to_string(source_path)?;
-            let issues: Issues = serde_xml_rs::from_str(&content)?;
-            let mut new_baseline_issues: BaselineIssues = issues.into();
+            let mut issues: Issues = serde_xml_rs::from_str(&content)?;
 
-            if !args.issue_id.is_empty() {
-                new_baseline_issues.issues.retain(|issue| args.issue_id.contains(&issue.id));
-            }
+            issues.issues.retain(|issue| {
+                let severity_matches = if args.include_warnings {
+                    issue.severity == "Error" || issue.severity == "Warning"
+                } else {
+                    issue.severity == "Error"
+                };
+                let id_matches = args.issue_id.is_empty() || args.issue_id.contains(&issue.id);
+                severity_matches && id_matches
+            });
+
+            let new_baseline_issues: BaselineIssues = issues.into();
 
             let baseline_issues_to_write = if let Some((_, mut existing)) = existing_baseline {
                 for new_issue in new_baseline_issues.issues {
@@ -164,6 +193,11 @@ pub fn run(args: RunArgs) -> Result<(), Box<dyn std::error::Error>> {
             } else {
                 new_baseline_issues
             };
+
+            if baseline_issues_to_write.issues.is_empty() {
+                println!("{}: no issues matching filter to write, skipping", target_name);
+                continue;
+            }
 
             let serialized = serde_xml_rs::to_string(&baseline_issues_to_write)?;
             let new_content = if let Some(stripped) =

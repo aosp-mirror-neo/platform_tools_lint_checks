@@ -68,18 +68,18 @@ pub struct BaselineIssues {
     pub format: Option<String>,
     #[serde(rename = "@by")]
     pub by: Option<String>,
-    #[serde(rename = "@type")]
-    pub type_: String,
-    #[serde(rename = "@client")]
-    pub client: String,
-    #[serde(rename = "@dependencies")]
-    pub dependencies: bool,
-    #[serde(rename = "@name")]
-    pub name: String,
-    #[serde(rename = "@variant")]
-    pub variant: String,
-    #[serde(rename = "@version")]
-    pub version: String,
+    #[serde(rename = "@type", default)]
+    pub type_: Option<String>,
+    #[serde(rename = "@client", default)]
+    pub client: Option<String>,
+    #[serde(rename = "@dependencies", default)]
+    pub dependencies: Option<bool>,
+    #[serde(rename = "@name", default)]
+    pub name: Option<String>,
+    #[serde(rename = "@variant", default)]
+    pub variant: Option<String>,
+    #[serde(rename = "@version", default)]
+    pub version: Option<String>,
     #[serde(rename = "issue", default)]
     pub issues: Vec<BaselineIssue>,
 }
@@ -103,12 +103,12 @@ impl From<Issues> for BaselineIssues {
         BaselineIssues {
             format: issues.format,
             by: issues.by,
-            type_: "baseline".to_string(),
-            client: issues.client.unwrap_or_default(),
-            dependencies: issues.dependencies.unwrap_or(true),
-            name: issues.name.unwrap_or_default(),
-            variant: issues.variant.unwrap_or_default(),
-            version: issues.version.unwrap_or_default(),
+            type_: Some(issues.type_.unwrap_or_else(|| "baseline".to_string())),
+            client: issues.client,
+            dependencies: issues.dependencies,
+            name: issues.name,
+            variant: issues.variant,
+            version: issues.version,
             issues: issues.issues.into_iter().map(BaselineIssue::from).collect(),
         }
     }

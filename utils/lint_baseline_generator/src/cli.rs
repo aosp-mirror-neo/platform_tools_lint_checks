@@ -48,6 +48,8 @@ pub struct RunArgs {
         help = "Only append new issues with the given ID. Can be specified multiple times."
     )]
     pub issue_id: Vec<String>,
+    #[arg(long, help = "Include issues with severity Warning in addition to Error.")]
+    pub include_warnings: bool,
     #[arg(
         long,
         default_value = "tools/lint_checks/utils/lint_baseline_generator/config.toml",
