@@ -184,20 +184,29 @@ pub fn run(args: RunArgs) -> Result<(), Box<dyn std::error::Error>> {
             let new_baseline_issues: BaselineIssues = issues.into();
 
             let baseline_issues_to_write = if let Some((_, mut existing)) = existing_baseline {
+                let mut added_new_issues = false;
                 for new_issue in new_baseline_issues.issues {
                     if !existing.issues.contains(&new_issue) {
                         existing.issues.push(new_issue);
+                        added_new_issues = true;
                     }
+                }
+                if !added_new_issues {
+                    println!(
+                        "{}: no new issues to add to existing baseline {}, skipping",
+                        target_name,
+                        dest_file_path.display()
+                    );
+                    continue;
                 }
                 existing
             } else {
+                if new_baseline_issues.issues.is_empty() {
+                    println!("{}: no issues matching filter to write, skipping", target_name);
+                    continue;
+                }
                 new_baseline_issues
             };
-
-            if baseline_issues_to_write.issues.is_empty() {
-                println!("{}: no issues matching filter to write, skipping", target_name);
-                continue;
-            }
 
             let serialized = serde_xml_rs::to_string(&baseline_issues_to_write)?;
             let new_content = if let Some(stripped) =
