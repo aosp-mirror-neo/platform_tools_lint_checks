@@ -39,6 +39,7 @@ import org.jetbrains.uast.UVariable
  */
 abstract class CallMigrator(
         val method: Method,
+        private val rejects: Set<String> = emptySet(),
 ) {
     open fun report(context: JavaContext, call: UCallExpression, method: PsiMethod) {
         val location = context.getLocation(call)
@@ -104,7 +105,7 @@ abstract class CallMigrator(
         if (type is PsiIntersectionType) {
             return type.conjuncts.mapNotNull(this::filter).firstOrNull()
         }
-        if (type == null) {
+        if (type == null || (type as? PsiClassType)?.rawType()?.canonicalText ?: type.canonicalText in rejects) {
             return null
         }
         if (type is PsiClassType && type.resolve() is PsiTypeParameter) {
@@ -146,7 +147,8 @@ class ContainerArgumentMigrator(
         method: Method,
         private val argument: Int,
         private val container: String,
-) : CallMigrator(method) {
+        rejects: Set<String> = emptySet(),
+) : CallMigrator(method, rejects) {
     override fun getBoundingClass(
             context: JavaContext, call: UCallExpression, method: PsiMethod
     ): PsiType? {
@@ -176,7 +178,8 @@ class ContainerArgumentMigrator(
 class ContainerReturnMigrator(
         method: Method,
         private val container: String,
-) : CallMigrator(method) {
+        rejects: Set<String> = emptySet(),
+) : CallMigrator(method, rejects) {
     override fun getBoundingClass(
             context: JavaContext, call: UCallExpression, method: PsiMethod
     ): PsiType? {
@@ -190,7 +193,8 @@ class ContainerReturnMigrator(
  */
 class ReturnMigrator(
         method: Method,
-) : CallMigrator(method) {
+        rejects: Set<String> = emptySet(),
+) : CallMigrator(method, rejects) {
     override fun getBoundingClass(
             context: JavaContext, call: UCallExpression, method: PsiMethod
     ): PsiType? {
@@ -204,7 +208,8 @@ class ReturnMigrator(
  */
 class ReturnMigratorWithClassLoader(
         method: Method,
-) : CallMigrator(method) {
+        rejects: Set<String> = emptySet(),
+) : CallMigrator(method, rejects) {
     override fun getBoundingClass(
             context: JavaContext, call: UCallExpression, method: PsiMethod
     ): PsiType? {
@@ -223,7 +228,8 @@ class ReturnMigratorWithClassLoader(
  */
 class ArrayReturnMigrator(
     method: Method,
-) : CallMigrator(method) {
+    rejects: Set<String> = emptySet(),
+) : CallMigrator(method, rejects) {
     override fun getBoundingClass(
            context: JavaContext, call: UCallExpression, method: PsiMethod
     ): PsiType? {
