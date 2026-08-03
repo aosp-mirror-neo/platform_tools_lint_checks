@@ -82,6 +82,7 @@ lint_baseline_generator` Or explicitly: `bash lint_baseline_generator run`
 *   `--target-path-prefix <prefix>`: Prefix to filter targets by path.
 *   `--issue-id <id>`: Only append new issues with the given ID. Can be
     specified multiple times.
+*   `--include-warnings`: Include issues with severity Warning in addition to Error. By default, only issues with severity Error are included.
 *   `--config-file <path>`: Path to the TOML configuration file. Defaults to
     `tools/lint_checks/utils/lint_baseline_generator/config.toml`.
 
