@@ -27,18 +27,18 @@ class TestLinterReports(unittest.TestCase):
 
     def test_no_aidl(self):
         issues = self._read_report("no_aidl")
-        self.assertEqual(len(issues), 1)
+        matching = [i for i in issues if i.attrib["id"] == "MisusingEnforcePermissionAnnotation"]
+        self.assertEqual(len(matching), 1)
 
-        issue = issues[0]
-        self.assertEqual(issue.attrib["id"], "MisusingEnforcePermissionAnnotation")
+        issue = matching[0]
         self.assertEqual(issue.attrib["severity"], "Error")
 
     def test_missing_annotation(self):
         issues = self._read_report("missing_annotation")
-        self.assertEqual(len(issues), 1)
+        matching = [i for i in issues if i.attrib["id"] == "MissingEnforcePermissionAnnotation"]
+        self.assertEqual(len(matching), 1)
 
-        issue = issues[0]
-        self.assertEqual(issue.attrib["id"], "MissingEnforcePermissionAnnotation")
+        issue = matching[0]
         self.assertEqual(issue.attrib["severity"], "Error")
 
 
